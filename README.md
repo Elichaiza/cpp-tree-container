@@ -60,7 +60,7 @@ Each one has a matching `end` function. Pre-order, in-order and post-order are d
 
 ### Run
 
-The tests need `make` and a C++17 compiler. The demo also needs SFML 2 (`sudo apt install libsfml-dev`) and a screen.
+The tests need `make` and a C++17 compiler. The demo also needs SFML 2 or 3 (`sudo apt install libsfml-dev`) and a screen.
 
 ```
 make test   # builds and runs the tests

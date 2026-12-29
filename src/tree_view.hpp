@@ -10,12 +10,17 @@
 #include <stdexcept>
 #include <string>
 
-// Draws a tree with SFML
+// Draws a tree with SFML. SFML 3 changed some names, so a few lines are written for each version.
 template <typename T, int K>
 class tree_view {
 public:
     explicit tree_view(const tree<T, K>& shown) {
-        if (!font.loadFromFile("assets/FiraSans-Regular.ttf")) {
+#if SFML_VERSION_MAJOR >= 3
+        const bool loaded = font.openFromFile(FONT_FILE);
+#else
+        const bool loaded = font.loadFromFile(FONT_FILE);
+#endif
+        if (!loaded) {
             throw std::runtime_error("Cannot open the font. Run the program from the project folder.");
         }
         place(shown.get_root(), 0);
@@ -23,13 +28,24 @@ public:
 
     // Opens a window and returns when it is closed
     void show(const std::string& title) {
-        sf::RenderWindow window(sf::VideoMode(width(), height()), title, sf::Style::Titlebar | sf::Style::Close);
+#if SFML_VERSION_MAJOR >= 3
+        const sf::VideoMode mode({width(), height()});
+#else
+        const sf::VideoMode mode(width(), height());
+#endif
+        sf::RenderWindow window(mode, title, sf::Style::Titlebar | sf::Style::Close);
         window.setFramerateLimit(30);
         while (window.isOpen()) {
+#if SFML_VERSION_MAJOR >= 3
+            while (const auto event = window.pollEvent()) {
+                if (event->template is<sf::Event::Closed>()) window.close();
+            }
+#else
             sf::Event event;
             while (window.pollEvent(event)) {
                 if (event.type == sf::Event::Closed) window.close();
             }
+#endif
             draw(window);
             window.display();
         }
@@ -40,7 +56,7 @@ public:
         for (const auto& [current, position] : positions) {
             for (const node<T>* child : current->get_children()) {
                 const sf::Vertex line[] = {{position, LINE_COLOR}, {positions.at(child), LINE_COLOR}};
-                target.draw(line, 2, sf::Lines);
+                target.draw(line, 2, sf::PrimitiveType::Lines);
             }
         }
         for (const auto& [current, position] : positions) draw_node(target, *current, position);
@@ -51,6 +67,7 @@ public:
 
 private:
     static constexpr float RADIUS = 38, COLUMN = 100, ROW = 120, MARGIN = 100;
+    static constexpr const char* FONT_FILE = "assets/FiraSans-Regular.ttf";
     static inline const sf::Color LINE_COLOR{120, 130, 150};
 
     sf::Font font;
@@ -78,16 +95,22 @@ private:
 
     void draw_node(sf::RenderTarget& target, const node<T>& current, sf::Vector2f position) const {
         sf::CircleShape circle(RADIUS, 60);
-        circle.setOrigin(RADIUS, RADIUS);
+        circle.setOrigin({RADIUS, RADIUS});
         circle.setPosition(position);
         circle.setFillColor(sf::Color(37, 99, 235));
         target.draw(circle);
 
         std::ostringstream value;
         value << current.get_value();
+#if SFML_VERSION_MAJOR >= 3
+        sf::Text text(font, value.str(), 18);
+        const sf::FloatRect bounds = text.getLocalBounds();
+        text.setOrigin(bounds.position + bounds.size / 2.f);
+#else
         sf::Text text(value.str(), font, 18);
         const sf::FloatRect bounds = text.getLocalBounds();
         text.setOrigin(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+#endif
         text.setPosition(position);
         target.draw(text);
     }
